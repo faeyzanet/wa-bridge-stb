@@ -1,0 +1,38 @@
+name: Build Static WhatsApp Bridge ARM64 for OpenWrt
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+        with:
+          repository: 'Capacity-Dev/whatsapp-bridge'
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Update Whatsmeow ke Versi Terbaru (Fix 405 Outdated)
+        run: |
+          go get -u go.mau.fi/whatsmeow@latest
+          go mod tidy
+
+      - name: Build Pure Static Binary ARM64 (Tanpa Glibc / Musl Compatible)
+        env:
+          CGO_ENABLED: 0
+          GOOS: linux
+          GOARCH: arm64
+        run: |
+          go build -ldflags="-s -w -extldflags '-static'" -o whatsapp-bridge .
+          tar -czvf whatsapp-bridge-openwrt-arm64.tar.gz whatsapp-bridge
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: whatsapp-bridge-openwrt-arm64
+          path: whatsapp-bridge-openwrt-arm64.tar.gz
